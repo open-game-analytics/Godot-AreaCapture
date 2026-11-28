@@ -283,6 +283,39 @@ func _init() -> void:
 	var used: Dictionary = {}
 	check(ZoneScript._unique_id("a", used) == "a" and ZoneScript._unique_id("a", used) == "a_2" and ZoneScript._unique_id("a", used) == "a_3", "unique ids")
 
+
+	# ── box ids shared by two zones (they would overwrite each other) ────
+	var scene := Node2D.new()
+	root.add_child(scene)
+	var make_zone := func(zone_name: String, shape_names: Array) -> Area2D:
+		var made: Area2D = ZoneScript.new()
+		made.name = zone_name
+		scene.add_child(made)
+		for shape_name: String in shape_names:
+			var child := CollisionShape2D.new()
+			child.name = shape_name
+			child.shape = RectangleShape2D.new()
+			made.add_child(child)
+		return made
+	var overview: Area2D = make_zone.call("Overview", ["CollisionShape2D", "Cellar"])
+	check(overview.box_ids() == PackedStringArray(["capture_zone_image_CollisionShape2D", "capture_zone_image_Cellar"]), "box ids are <filename>_<shape name> (got %s)" % str(overview.box_ids()))
+	check(overview.clashing_box_ids(scene).is_empty(), "one zone clashes with nothing")
+	var detail_zone: Area2D = make_zone.call("Detail", ["CollisionShape2D"])
+	var clashes: Dictionary = detail_zone.clashing_box_ids(scene)
+	check(clashes.size() == 1 and clashes.get(overview) == PackedStringArray(["capture_zone_image_CollisionShape2D"]), "two zones on the default filename with a same-named shape clash (got %s)" % str(clashes))
+	detail_zone.output_directory = "res://export/capture"
+	check(detail_zone.clashing_box_ids(scene).size() == 1, "a trailing slash does not make it another directory")
+	detail_zone.metadata_filename = "other.json"
+	check(detail_zone.clashing_box_ids(scene).size() == 1, "another metadata file in the same directory still overwrites the PNGs")
+	detail_zone.output_directory = "res://export/detail/"
+	check(detail_zone.clashing_box_ids(scene).is_empty(), "another output directory does not clash")
+	detail_zone.output_directory = "res://export/capture/"
+	detail_zone.filename = "detail"
+	check(detail_zone.clashing_box_ids(scene).is_empty(), "another filename does not clash")
+	detail_zone.filename = ""
+	overview.filename = ""
+	check(detail_zone.box_ids() == PackedStringArray(["Detail_CollisionShape2D"]) and detail_zone.clashing_box_ids(scene).is_empty(), "an empty filename uses the node name")
+
 	print("%d/%d checks passed" % [checks - failures, checks])
 	quit(0 if failures == 0 else 1)
 
