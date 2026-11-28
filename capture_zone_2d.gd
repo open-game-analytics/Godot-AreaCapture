@@ -108,8 +108,14 @@ func capture_in_editor() -> void:
 		return
 	if _capturing or not is_inside_tree():
 		return
+	var scene_root: Node = owner if owner != null else self
+	var clashes: Dictionary = clashing_box_ids(get_tree().edited_scene_root if get_tree().edited_scene_root != null else scene_root)
+	if not clashes.is_empty():
+		for other: Node in clashes:
+			push_error("CaptureZone2D: '%s' was not captured: zone '%s' writes the same box id(s) %s to '%s', so one capture would overwrite the other. Give one of the zones its own filename (or clear it to use the node name)." % [name, other.name, ", ".join(clashes[other]), output_directory])
+		return
 	_capturing = true
-	var hidden: Array[CanvasItem] = _hide_editor_drawing(owner if owner != null else self)
+	var hidden: Array[CanvasItem] = _hide_editor_drawing(scene_root)
 	await _capture_boxes()
 	for item: CanvasItem in hidden:
 		if is_instance_valid(item):
@@ -119,6 +125,46 @@ func capture_in_editor() -> void:
 	if Engine.has_singleton("EditorInterface"):
 		var editor_interface: Object = Engine.get_singleton("EditorInterface")
 		editor_interface.get_resource_filesystem().scan()
+
+
+## The box ids a capture of this zone writes: <filename, or the node name>_<shape name>, one per child shape.
+func box_ids() -> PackedStringArray:
+	var ids: PackedStringArray = []
+	var used: Dictionary = {}
+	for child in get_children():
+		var collision_shape := child as CollisionShape2D
+		if collision_shape != null and collision_shape.shape != null:
+			ids.append(_unique_id("%s_%s" % [_prefix(), collision_shape.name], used))
+	return ids
+
+
+## The other zones below `root` that export to the same directory and would write some of the same box ids as this
+## one (so the later capture overwrites the earlier one's PNGs and metadata entry): zone -> the shared ids.
+## Zones in scenes that are not open cannot be seen.
+func clashing_box_ids(root: Node) -> Dictionary:
+	var own_ids: PackedStringArray = box_ids()
+	var clashes: Dictionary = {}
+	var pending: Array[Node] = [root]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		pending.append_array(node.get_children())
+		if node == self or node.get_script() != get_script() or _directory_key(node.output_directory) != _directory_key(output_directory):
+			continue
+		var shared: PackedStringArray = []
+		for id: String in node.box_ids():
+			if own_ids.has(id):
+				shared.append(id)
+		if not shared.is_empty():
+			clashes[node] = shared
+	return clashes
+
+
+func _prefix() -> String:
+	return filename if filename != "" else String(name)
+
+
+static func _directory_key(directory: String) -> String:
+	return ProjectSettings.globalize_path(directory).simplify_path().trim_suffix("/")
 
 
 ## Hides everything below `root` that only draws itself in the editor (collision shapes, markers, cameras...),
@@ -148,7 +194,7 @@ func _capture_boxes() -> void:
 		DirAccess.make_dir_recursive_absolute(output_directory)
 
 	var tile_px: int = clampi(tile_pixels, 64, 16384)
-	var prefix: String = filename if filename != "" else name
+	var prefix: String = _prefix()
 	var boxes: Array = []
 	var empty_ids: Array = [] # boxes that came out completely empty
 	var stale_paths: Array = [] # PNGs an earlier export left under the names of tiles that are empty now

@@ -9,7 +9,7 @@ An `Area2D` whose child `CollisionShape2D`s are the capture boxes. Boxes can be 
 | Property | Meaning |
 |---|---|
 | `output_directory` | Where the PNGs and the metadata go (`res://export/capture/`). |
-| `filename` | Prefix of box ids and image names: `<filename>_<shape name>`. |
+| `filename` | Prefix of box ids and image names: `<filename>_<shape name>`; empty = the node name. Zones that export to the same directory need different box ids, see "Capturing". |
 | `metadata_filename` | Metadata file; zones that share it merge into it, so an overview and its detail zones end up together. |
 | `scenario` | Scenario name stored in the metadata. |
 | `pixels_per_unit` | **Maximum quality**: pixels per world unit of the finest level (Godot 2D units are pixels, so `1` = native). |
@@ -37,10 +37,12 @@ Each tile is drawn by a `SubViewport` that shares the scene's 2D world. Tested w
 
 A zone is a node of the edited scene, so the first row is the case that matters and the reason the renderer sets `canvas_transform` instead of using a camera. `capture_renderer.gd` has `view_transform()` for it.
 
+A capture is refused, with an error in the Output panel, when another zone of the open scene exports to the same `output_directory` and would write one of the same box ids: the second capture would overwrite the first one's images and metadata entry. Two zones that keep the default `filename` and each have a `CollisionShape2D` child do that, so give each its own `filename` (or clear it to use the node name). Zones in other scenes are not checked.
+
 ### Levels of detail
 
 - **Max quality first:** `pixels_per_unit` is the resolution you want at best; the smaller versions below it are derived: each level halves the resolution until the whole box fits in one tile (a 2000 x 1000 px box at 1 ppu with 512 px tiles gets 0.25 / 0.5 / 1). Levels are tagged `L0` (coarsest) upward, and every level is cut into tiles of the same pixel size (`tile_pixels`), so a finer level replaces one tile with four and every tile costs the same to load. `min_pixels_per_unit` sets a floor for the ladder, and small boxes get fewer levels.
-- **Manual detail box:** add a second `CaptureZone2D` with a higher `pixels_per_unit` and a box over the area of interest, using the same `metadata_filename`. Level tags are per box (every box starts at `L0`).
+- **Manual detail box:** add a second `CaptureZone2D` with a higher `pixels_per_unit` and a box over the area of interest, using the same `metadata_filename` and its own `filename`. Level tags are per box (every box starts at `L0`).
 
 ### Output
 
