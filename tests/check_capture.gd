@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Headless checks for the addon's pure logic (plan, metadata writer, box geometry), including that it
 ## reproduces the dashboard's shared demo dataset. Run from the monorepo root:
-##     godot --headless --path godot-2d-platformer --script res://addons/Godot-AreaCapture/tests/check_capture.gd
+##     godot --headless --path test-games/godot-2d-platformer --script res://addons/Godot-AreaCapture/tests/check_capture.gd
 ## Exit code 0 = all checks passed. (Rendering itself needs a real display; see the addon README.)
 
 const Plan := preload("res://addons/Godot-AreaCapture/capture_plan.gd")
@@ -181,7 +181,7 @@ func _init() -> void:
 	# ── cross-check against the JS demo dataset ──────────────────────────
 	var demo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_demo_path()))
 	check(demo.get("schema_version") == 2, "demo loads")
-	# same inputs generate-demo.mjs used, expressed the Godot way (y down, clockwise rotation)
+	# same inputs generate-demo.ts used, expressed the Godot way (y down, clockwise rotation)
 	var specs: Dictionary = {
 		"Overview": {"pos": Vector2(0, 0), "rot": 0.0, "size": Vector2(100, 50), "min_ppu": 0.0, "tag_offset": 0, "max_ppu": 8.0},
 		"Detail": {"pos": Vector2(20, -10), "rot": -deg_to_rad(30.0), "size": Vector2(30, 15), "min_ppu": 16.0, "tag_offset": 3, "max_ppu": 16.0},
@@ -325,4 +325,4 @@ func _demo_path() -> String:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() > 0:
 		return args[0]
-	return ProjectSettings.globalize_path("res://").path_join("../Dashboard/oga-dashboard/tests/fixtures/capture-lod-demo/capture_metadata.json")
+	return ProjectSettings.globalize_path("res://").path_join("../../Dashboard/oga-dashboard/tests/fixtures/capture-lod-demo/capture_metadata.json")
