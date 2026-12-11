@@ -3,6 +3,8 @@ extends SceneTree
 ## Headless checks for the addon's pure logic (plan, metadata writer, box geometry), including that it
 ## reproduces the dashboard's shared demo dataset. Run from the monorepo root:
 ##     godot --headless --path test-games/godot-2d-platformer --script res://addons/Godot-AreaCapture/tests/check_capture.gd
+## Anywhere else (an empty host project, the thesis archive) pass the fixture's absolute path after `--`:
+##     godot --headless --path HOST --script res://addons/Godot-AreaCapture/tests/check_capture.gd -- /abs/capture_metadata.json
 ## Exit code 0 = all checks passed. (Rendering itself needs a real display; see the addon README.)
 
 const Plan := preload("res://addons/Godot-AreaCapture/capture_plan.gd")
