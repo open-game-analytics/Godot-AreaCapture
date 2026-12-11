@@ -46,7 +46,7 @@ A capture is refused, with an error in the Output panel, when another zone of th
 
 ### Output
 
-Images are named `<id>_Front_L<level>_<col>x<row>.png` (row 0 is the top). The metadata is schema v2 — see `Dashboard/docs/Capture Metadata v2.md`. Conventions:
+Images are named `<id>_Front_L<level>_<col>x<row>.png` (row 0 is the top). The metadata is schema v2 — see `Capture Metadata v2.md` in the dashboard repo's `docs/` (`CAPTURE-FORMAT.md` in the thesis archive). Conventions:
 
 - The file is **Y-up** like Unity's: `y` and the rotation angle are negated on export. The images are not flipped.
 - 2D boxes export face `Front`; the dashboard shows it for the "Front view (XY)".
@@ -64,4 +64,4 @@ Images are named `<id>_Front_L<level>_<col>x<row>.png` (row 0 is the top). The m
 | `capture_zone_2d.gd` | The node: box geometry from shapes, the capture loop, writing the metadata. |
 | `position_tracker.gd`, `trackable_*.gd` | Position reporting (signal only; no event sender yet). |
 
-`capture_plan.gd` and `capture_metadata_writer.gd` are verified against the dashboard's demo dataset (`Dashboard/oga-dashboard/tests/fixtures/capture-lod-demo/`) by running them under `godot --headless --script`.
+`capture_plan.gd` and `capture_metadata_writer.gd` are verified against the dashboard's demo dataset (`oga-dashboard/tests/fixtures/capture-lod-demo/` in the dashboard repo) by running them under `godot --headless --script`.
